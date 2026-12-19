@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظامي البسيط</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{background:#0a0a0a;color:#fff;min-height:100vh;padding:16px}
+.top{text-align:center;margin:10px 0 18px}
+#clock{font-size:56px;font-weight:900}
+#date{color:#d4af37;font-size:18px;font-weight:700}
+#level{display:inline-block;background:#d4af37;color:#000;padding:6px 14px;border-radius:20px;font-weight:900;margin-top:10px;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.btn{background:#1e1e1e;border:2px solid #333;border-radius:22px;padding:26px 10px;text-align:center;color:#fff;text-decoration:none}
+.btn .icon{font-size:44px;display:block}
+.btn .name{font-size:22px;font-weight:900;margin-top:8px;display:block}
+.btn:active{background:#d4af37;color:#000}
+.advanced{display:none}
+body.level-2 .advanced,body.level-3 .advanced{display:block}
+body.level-1 .btn{padding:34px 10px}
+body.level-1 .btn .name{font-size:26px}
+.help{width:100%;margin-top:16px;background:#c0392b;color:#fff;border:none;padding:20px;border-radius:18px;font-size:22px;font-weight:900}
+.small{text-align:center;color:#888;margin-top:14px;font-size:13px;line-height:1.7}
+.controls{display:flex;gap:8px;margin-top:12px}
+.controls button{flex:1;padding:12px;border-radius:12px;border:1px solid #444;background:#111;color:#fff;font-weight:700}
+</style>
+</head>
+<body>
+<div class="top">
+<div id="clock">00:00</div>
+<div id="date">---</div>
+<div id="level">المستوى: مبتدئ</div>
+</div>
+
+<div class="grid">
+<a class="btn" href="tel:" onclick="good()"><span class="icon">📞</span><span class="name">اتصال</span></a>
+<a class="btn" href="https://wa.me/" onclick="good()"><span class="icon">💬</span><span class="name">واتساب</span></a>
+<a class="btn" href="#" onclick="alarm();return false"><span class="icon">⏰</span><span class="name">المنبه</span></a>
+<a class="btn" href="#" onclick="battery();return false"><span class="icon">🔋</span><span class="name">البطارية</span></a>
+
+<a class="btn advanced" href="#" onclick="good();alert('افتح الكاميرا من هاتفك');return false"><span class="icon">📷</span><span class="name">الكاميرا</span></a>
+<a class="btn advanced" href="#" onclick="good();alert('افتح الصور من هاتفك');return false"><span class="icon">🖼️</span><span class="name">الصور</span></a>
+<a class="btn advanced" href="https://www.google.com" onclick="good()"><span class="icon">🌐</span><span class="name">الإنترنت</span></a>
+<a class="btn advanced" href="#" onclick="good();alert('الإعدادات محمية. النظام يضبطها وحده.');return false"><span class="icon">⚙️</span><span class="name">الإعدادات</span></a>
+</div>
+
+<button class="help" onclick="help()">🆘 أنا تائه، ساعدني</button>
+
+<div class="controls">
+<button onclick="setLevel(1)">مبتدئ</button>
+<button onclick="setLevel(2)">متوسط</button>
+<button onclick="setLevel(3)">متقدم</button>
+</div>
+
+<div class="small">النظام يتعلم وحده: الاستعمال الصحيح يرفع المستوى،<br>والضغط على "أنا تائه" ينزله للتبسيط.</div>
+
+<script>
+let level = +localStorage.getItem('sys_level') || 1;
+let score = +localStorage.getItem('sys_score') || 0;
+const names = {1:'مبتدئ',2:'متوسط',3:'متقدم'};
+
+function render(){
+  document.body.className = 'level-' + level;
+  document.getElementById('level').textContent = 'المستوى: ' + names[level];
+  localStorage.setItem('sys_level', level);
+  localStorage.setItem('sys_score', score);
+}
+function setLevel(n){ level=n; score=0; render(); }
+function good(){
+  score++;
+  if(score >= 10 && level < 3){ level++; score=0; alert('أحسنت. رفعك النظام إلى مستوى: ' + names[level]); }
+  render();
+}
+function help(){
+  score = 0;
+  if(level > 1) level--;
+  render();
+  alert('لا بأس. بسطت لك الشاشة الآن.\nاضغط الزر الكبير الذي تريده فقط.');
+  speak('لا بأس. بسطت لك الشاشة. اضغط الزر الكبير الذي تريده');
+}
+function alarm(){
+  let t = prompt('اكتب وقت المنبه مثل 07:00');
+  if(t){ localStorage.setItem('sys_alarm', t); alert('تم ضبط المنبه على ' + t + ' بتوقيت المغرب'); good(); }
+}
+function battery(){
+  if(navigator.getBattery){
+    navigator.getBattery().then(b=>{
+      alert('البطارية: ' + Math.round(b.level*100) + '%\n' + (b.charging ? 'الهاتف يشحن الآن، اتركه جانبا' : 'فعّل توفير الطاقة واتركه دائما'));
+    });
+  } else alert('فعّل توفير الطاقة واتركه دائما');
+  good();
+}
+function speak(text){
+  try{ let u = new SpeechSynthesisUtterance(text); u.lang='ar-MA'; speechSynthesis.speak(u); }catch(e){}
+}
+function tick(){
+  let now = new Date();
+  document.getElementById('clock').textContent =
+    new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Casablanca',hour:'2-digit',minute:'2-digit',hour12:false}).format(now);
+  document.getElementById('date').textContent =
+    new Intl.DateTimeFormat('ar-MA',{timeZone:'Africa/Casablanca',weekday:'long',day:'numeric',month:'long'}).format(now);
+
+  let a = localStorage.getItem('sys_alarm');
+  let hm = document.getElementById('clock').textContent;
+  if(a && a === hm && now.getSeconds() === 0){
+    alert('🔔 المنبه يرن الآن: ' + a);
+    speak('المنبه يرن الآن');
+    if(navigator.vibrate) navigator.vibrate([400,200,400]);
+  }
+}
+setInterval(tick,1000); tick(); render();
+</script>
+</body>
+</html>
